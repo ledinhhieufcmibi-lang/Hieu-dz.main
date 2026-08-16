@@ -1,0 +1,89 @@
+local Fluent = loadstring(game:HttpGet("https://raw.githubusercontent.com/disco-script/Fluent/main/main.lua"))()
+local Window = Fluent:CreateWindow({Title = "🐉 HIẾU ĐZ 🐉", SubTitle = "Delta", Size = UDim2.fromOffset(540, 360), Theme = "Dark"})
+
+-- Sound & State
+local Sound = Instance.new("Sound", game:GetService("SoundService"))
+Sound.SoundId = "rbxassetid://9114223179" Sound.Volume = 2
+local Visible = true
+
+-- Dragon Effect
+local Gui = game:GetService("CoreGui") or game.Players.LocalPlayer:WaitForChild("PlayerGui")
+local Holder = Instance.new("Frame", Gui)
+Holder.Size = UDim2.fromOffset(540, 360) Holder.Position = UDim2.new(0.5, -270, 0.5, -180) Holder.BackgroundTransparency = 1
+
+local function CreateImg(id, sz, pos, parent, trans)
+    local img = Instance.new("ImageLabel", parent)
+    img.Size = sz img.Position = pos img.BackgroundTransparency = 1
+    img.Image = id img.ImageColor3 = Color3.fromRGB(0, 230, 255)
+    img.ImageTransparency = trans or 0
+    return img
+end
+
+CreateImg("rbxassetid://6031081308", UDim2.fromOffset(580, 400), UDim2.new(0.5, -290, 0.5, -200), Holder)
+CreateImg("rbxassetid://6820546377", UDim2.fromOffset(210, 210), UDim2.new(0.5, -105, 0.5, -105), Holder, 0.35)
+local O1 = CreateImg("rbxassetid://6820546377", UDim2.fromOffset(110, 110), UDim2.new(), Holder)
+local O2 = CreateImg("rbxassetid://6820546377", UDim2.fromOffset(110, 110), UDim2.new(), Holder)
+
+task.spawn(function()
+    while task.wait(0.01) do
+        local a = tick() * 1.5
+        O1.Position = UDim2.new(0.5, math.cos(a)*280 - 55, 0.5, math.sin(a)*180 - 55)
+        O2.Position = UDim2.new(0.5, math.cos(a+math.pi)*280 - 55, 0.5, math.sin(a+math.pi)*180 - 55)
+    end
+end)
+
+-- Square Toggle Button
+local BtnGui = Instance.new("ScreenGui", Gui)
+local Btn = Instance.new("ImageButton", BtnGui)
+Btn.Size = UDim2.fromOffset(55, 55) Btn.Position = UDim2.new(0, 15, 0.4, 0)
+Btn.BackgroundColor3 = Color3.fromRGB(15, 20, 30) Btn.Image = "rbxassetid://6820546377"
+Btn.ImageColor3 = Color3.fromRGB(0, 230, 255) Btn.Active = true Btn.Draggable = true
+
+local Stroke = Instance.new("UIStroke", Btn)
+Stroke.Color = Color3.fromRGB(0, 210, 255) Stroke.Thickness = 2
+
+Btn.MouseButton1Click:Connect(function()
+    Visible = not Visible
+    pcall(function() Sound:Play() end)
+    if Window.Root then Window.Root.Visible = Visible end
+    Holder.Visible = Visible
+    Stroke.Color = Visible and Color3.fromRGB(0, 210, 255) or Color3.fromRGB(255, 50, 50)
+end)
+
+-- Main Controls
+local Main = Window:AddTab({ Title = "✨ Điều Khiển", Icon = "sparkles" })
+
+Main:AddToggle("AntiAFK", { Title = "🛡️ Chống AFK", Default = true }):OnChanged(function(v)
+    _G.AntiAFK = v
+    if v then
+        game.Players.LocalPlayer.Idled:Connect(function()
+            if _G.AntiAFK then game:GetService("VirtualUser"):ClickButton2(Vector2.new()) end
+        end)
+    end
+end)
+
+Main:AddToggle("AntiLightning", { Title = "🚨 Tắt Cảnh Báo Sét", Default = false }):OnChanged(function(v)
+    for _, g in pairs(game.Players.LocalPlayer.PlayerGui:GetDescendants()) do
+        if g.Name:lower():find("lightning") or g.Name:lower():find("warning") then g.Visible = not v end
+    end
+end)
+
+Main:AddSection("AUTO FARM")
+local Events = game:GetService("ReplicatedStorage"):WaitForChild("Events", 2) or game:GetService("ReplicatedStorage")
+
+local function Auto(name, title, evt, delay)
+    Main:AddToggle(name, { Title = title, Default = false }):OnChanged(function(v)
+        _G[name] = v
+        task.spawn(function()
+            while _G[name] do
+                pcall(function() if Events:FindFirstChild(evt) then Events[evt]:FireServer() end end)
+                task.wait(delay)
+            end
+        end)
+    end)
+end
+
+Auto("AutoHarvest", "⚡ Auto Thu Hoạch", "Harvest", 0.5)
+Auto("AutoPlant", "🌱 Auto Trồng Cây", "Plant", 1)
+Auto("AutoSell", "💰 Auto Bán", "Sell", 2)
+Window:SelectTab(1)
